@@ -8,12 +8,19 @@
 // from the snapshot itself — never a hardcoded name list.
 // Writes output/board.json, dashboard/data.js, copies dashboard/ + screenshots/
 // into output/, and writes output/dossier.json via vendor/makefun-board.ts.
-// Run: mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input sample_snapshot.json
-// The vendor file here is a STUB (see vendor/makefun-board.ts); replace it
-// with the real kit file before any real submission.
+// Run locally: mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input input/snapshot.json
+// The grader runs `node /bot/main.ts` with cwd `/` and no arguments: it reads
+// /input/snapshot.json (or $MAKEFUN_INPUT_DIR/snapshot.json) and writes to
+// $MAKEFUN_OUTPUT_DIR (/output). Every repository-relative path below resolves
+// from this file's location (import.meta.url), never from the working directory.
+// The vendor file is the real kit file (vendor/makefun-board.ts).
 import { readFileSync, writeFileSync, mkdirSync, cpSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { buildDossier } from "./vendor/makefun-board.ts";
+
+// The repository's root: the grader's working directory is `/`, never /bot.
+const here = fileURLToPath(new URL(".", import.meta.url));
 
 type Protocol = {
   slug: string; name: string; category: string | null; chains: string[];
@@ -88,7 +95,11 @@ function farmSteps(name: string, category: string | null, chain: string, tvl: nu
 function main(): void {
   const args = process.argv.slice(2);
   const inputFlag = args.indexOf("--input");
-  const inputPath = inputFlag >= 0 ? args[inputFlag + 1] : "sample_snapshot.json";
+  // No --input in the grader: read the sealed snapshot at
+  // $MAKEFUN_INPUT_DIR/snapshot.json (/input/snapshot.json). --input takes
+  // either a snapshot file or a directory holding snapshot.json.
+  const inputArg = inputFlag >= 0 ? args[inputFlag + 1] : (process.env.MAKEFUN_INPUT_DIR || "/input");
+  const inputPath = inputArg.endsWith(".json") ? inputArg : join(inputArg, "snapshot.json");
   const outDir = process.env.MAKEFUN_OUTPUT_DIR || "output";
   const snap = JSON.parse(readFileSync(inputPath, "utf8")) as {
     as_of: string; floor_usd: number; protocols: Protocol[];
@@ -155,11 +166,12 @@ function main(): void {
     peer_multiple: r.peer_multiple, peer_comps: r.peer_comps,
     crowdedness_score: r.crowdedness_score, crowdedness_label: r.crowdedness_label,
   }))) + ";\nwindow.PEER_MULTIPLES = " + JSON.stringify(peerObj) + ";\nwindow.BOARD_SAMPLE = false;\n";
-  // Copy the dashboard first: cpSync would overwrite a freshly written
-  // data.js with the stale one in dashboard/, so data.js goes last.
-  cpSync("dashboard", join(outDir, "dashboard"), { recursive: true });
+  // Copy the dashboard first, skipping its data.js: in the grader the
+  // repository is read-only, so the copied data.js would be mode 0444 and
+  // overwriting it would fail — data.js is written fresh just below.
+  cpSync(join(here, "dashboard"), join(outDir, "dashboard"), { recursive: true, filter: (src) => !src.endsWith("data.js") });
   writeFileSync(join(outDir, "dashboard", "data.js"), dataJs);
-  if (existsSync("screenshots")) cpSync("screenshots", join(outDir, "screenshots"), { recursive: true });
+  if (existsSync(join(here, "screenshots"))) cpSync(join(here, "screenshots"), join(outDir, "screenshots"), { recursive: true });
   const dossier = buildDossier(outDir, { text_max_bytes: 65536 });
   // Real vendor returns the dossier as canonical JSON bytes (Uint8Array):
   // write them directly. JSON.stringify({ text: dossier }) would serialize
