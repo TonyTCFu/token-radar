@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Launch Radar</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="dish" aria-hidden="true"><span class="sweep"></span><span class="blip b1"></span><span class="blip b2"></span></div>
+  <div>
+    <h1>Token Launch Radar</h1>
+    <p class="sub">Pre-token protocols, ranked by implied launch value. Real DefiLlama snapshot, 2026-11-14.</p>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+<div class="banner">Real snapshot 2026-11-14 — 758 protocols from DefiLlama; pre-token board: 342 rows.</div>
+<section class="radar">
+  <div class="radar-head">
+    <h2>Radar sweep — size vs. age vs. growth</h2>
+    <p>Right = older (longer with no recorded token). Up = bigger TVL. Colour = 7-day TVL change. Top-right is <b>launch-ready</b>: big, old and growing.</p>
+    <div class="quads" id="quads">
+      <button type="button" data-q="all" class="on">All 342</button>
+      <button type="button" data-q="lr">Launch-ready (top-right)</button>
+      <button type="button" data-q="by">Big but young</button>
+      <button type="button" data-q="os">Old but small</button>
+      <button type="button" data-q="sy">Small &amp; young</button>
+    </div>
+  </div>
+  <svg id="scatter" viewBox="0 0 720 420" role="img" aria-label="Scatter plot of TVL against days without a token"></svg>
+  <p class="legend"><span class="dot g2"></span> 7d +10% or more <span class="dot g1"></span> 0 to +10% <span class="dot a1"></span> −10% to 0 <span class="dot r1"></span> below −10% &nbsp;·&nbsp; Bubble size = implied value. Click a bubble for its detail.</p>
+</section>
+<section class="controls">
+  <label>Search <input id="q" type="search" placeholder="Protocol name"></label>
+  <label>Category <select id="cat"><option value="">All categories</option></select></label>
+  <label>Chain <select id="chain"><option value="">All chains</option></select></label>
+  <label>Min TVL <select id="minTvl"><option value="0">Any</option><option value="50000000">$50M+</option><option value="100000000">$100M+</option><option value="250000000">$250M+</option></select></label>
+  <label class="check"><input id="watchOnly" type="checkbox"> Watchlist only (40)</label>
+  <label>Sort <select id="sort"><option value="rank">Rank</option><option value="ripeness">Ripeness</option><option value="implied">Implied value</option><option value="tvl">TVL</option><option value="chg">7-day change</option><option value="days">Days without token</option><option value="crowd">Crowdedness</option></select></label>
+</section>
+<main>
+  <table id="board">
+    <thead><tr>
+      <th data-k="rank">Rank</th><th data-k="name">Protocol</th><th data-k="ripeness">Ripeness clock</th>
+      <th data-k="tvl">TVL</th><th data-k="chg">7d</th>
+      <th data-k="implied">Implied value</th><th data-k="crowd">Farm crowd</th><th>List</th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p id="count" class="count"></p>
+  <section id="detail" class="detail" hidden>
+    <h2 id="dName"></h2>
+    <p id="dMeta" class="meta"></p>
+    <div id="dMeters" class="meters"></div>
+    <p id="dWhy" class="why"></p>
+    <h3>If it launched tomorrow — peer comps</h3>
+    <p id="dPeers" class="peers"></p>
+    <h3>Farm as a quest — 30-day itinerary</h3>
+    <p id="dQuest" class="quest-sum"></p>
+    <ol id="dSteps" class="quest"></ol>
+    <p class="note">“No recorded token” means DefiLlama records no token for this protocol. It is not a claim that the protocol has no token. Traded-token protocols are excluded from this board entirely; the listed comps above are only the yardstick for pricing.</p>
+    <button id="closeDetail" type="button">Close detail</button>
+  </section>
+</main>
+<footer>
+  <p>Method: implied value = TVL × peer multiple × growth factor × age factor. Peer multiple = median listed mcap/TVL in the same category, computed from this snapshot. Growth factor = 1 + clamped 7-day TVL change. Age factor = 1 + 0.35 × (1 − e^(−days/365)). Ripeness = 100 × (1 − e^(−days/540)). No name list, no hardcoded winners. Full formula in MODEL.md.</p>
+  <p>Board: 342 rows, official watchlist 40/40 covered. Snapshot as-of 2026-11-14 (758 protocols: 342 pre-token + listed comps). Rewards in the real bounty: 1st $1,000, 2nd–5th $50, 6th–10th $25.</p>
+</footer>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
